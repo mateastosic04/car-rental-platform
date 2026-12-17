@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block naslov %}Rezervacija {{ r.sifra_rezervacije }}{% endblock %}
+{% block sadrzaj %}
+<h1>Rezervacija #{{ r.sifra_rezervacije }}</h1>
+<ul class="podaci">
+  <li>Klijent: {{ r.klijent.ime }} {{ r.klijent.prezime }}</li>
+  <li>Vozilo: {{ r.vozilo.model.marka }} {{ r.vozilo.model.naziv_modela }} ({{ r.vozilo.registarska_oznaka }})</li>
+  <li>Period: {{ r.datum_od.strftime('%d.%m.%Y.') }} &ndash; {{ r.datum_do.strftime('%d.%m.%Y.') }} ({{ r.broj_dana }} dana)</li>
+  <li>Ukupna cena: <strong>{{ "%.2f"|format(r.ukupna_cena) }} €</strong></li>
+  <li>Status: <strong>{{ r.status.naziv_statusa }}</strong></li>
+</ul>
+{% if r.status.naziv_statusa in ['Na čekanju', 'Potvrđena'] %}
+<form method="post" action="{{ url_for('otkazi_rezervaciju', rezervacija_id=r.sifra_rezervacije) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="dugme opasno" type="submit">Otkaži rezervaciju</button>
+</form>
+{% endif %}
+<p><a href="{{ url_for('rezervacije') }}">Nazad na listu</a></p>
+{% endblock %}

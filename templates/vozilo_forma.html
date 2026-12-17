@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block naslov %}{{ naslov }}{% endblock %}
+{% block sadrzaj %}
+<h1>{{ naslov }}</h1>
+<p>Autoplac: {{ a.naziv_autoplaca }}</p>
+{% include "_greske.html" %}
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Model
+    <select name="sifra_modela" required>
+      <option value="">Izaberite model</option>
+      {% for m in modeli %}
+      <option value="{{ m.sifra_modela }}" {% if forma['sifra_modela'] == m.sifra_modela|string %}selected{% endif %}>{{ m.marka }} {{ m.naziv_modela }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Registarska oznaka <input name="registarska_oznaka" value="{{ forma['registarska_oznaka'] }}" maxlength="20" required></label>
+  <label>Karoserija
+    <select name="karoserija" required>
+      <option value="">Izaberite</option>
+      {% for k in karoserije %}<option value="{{ k }}" {% if forma['karoserija'] == k %}selected{% endif %}>{{ k }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Tip menjača
+    <select name="tip_menjaca" required>
+      <option value="">Izaberite</option>
+      {% for m in menjaci %}<option value="{{ m }}" {% if forma['tip_menjaca'] == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Godište <input name="godiste" value="{{ forma['godiste'] }}" inputmode="numeric" required></label>
+  <label>Cena po danu (€) <input name="cena_po_danu" value="{{ forma['cena_po_danu'] }}" inputmode="decimal" required></label>
+  <label>Dodatne informacije <textarea name="dodatne_informacije" rows="3" maxlength="1000">{{ forma['dodatne_informacije'] }}</textarea></label>
+  <button class="dugme" type="submit">Potvrdi</button>
+  <a href="{{ url_for('autoplac', autoplac_id=a.sifra_autoplaca) }}">Odustani</a>
+</form>
+{% endblock %}

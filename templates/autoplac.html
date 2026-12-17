@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block naslov %}{{ a.naziv_autoplaca }}{% endblock %}
+{% block sadrzaj %}
+<h1>{{ a.naziv_autoplaca }}</h1>
+<p>{{ a.adresa }}, {{ a.mesto }} &middot; {{ a.telefon }} &middot; {{ a.email }}</p>
+<p><a class="dugme" href="{{ url_for('novo_vozilo', autoplac_id=a.sifra_autoplaca) }}">Dodaj vozilo</a></p>
+<table>
+  <tr><th>Vozilo</th><th>Reg. oznaka</th><th>Cena / dan</th><th>Oglas</th><th></th></tr>
+  {% for v in a.vozila %}
+  <tr>
+    <td>{{ v.model.marka }} {{ v.model.naziv_modela }}</td>
+    <td>{{ v.registarska_oznaka }}</td>
+    <td>{{ "%.2f"|format(v.cena_po_danu) }} €</td>
+    <td>{% for o in v.oglasi %}{{ o.status.naziv_statusa }}{% else %}bez oglasa{% endfor %}</td>
+    <td>
+      <a href="{{ url_for('izmeni_vozilo', vozilo_id=v.sifra_vozila) }}">Izmena</a> |
+      <a href="{{ url_for('obrisi_vozilo', vozilo_id=v.sifra_vozila) }}">Brisanje</a>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">Autoplac još nema vozila.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block naslov %}Administrator{% endblock %}
+{% block sadrzaj %}
+<h1>Administrator</h1>
+
+<h2>Oglasi na čekanju</h2>
+<table>
+  <tr><th>Vozilo</th><th>Autoplac</th><th>Postavljen</th><th></th></tr>
+  {% for o in oglasi %}
+  <tr>
+    <td>{{ o.vozilo.model.marka }} {{ o.vozilo.model.naziv_modela }} ({{ o.vozilo.registarska_oznaka }})</td>
+    <td>{{ o.vozilo.autoplac.naziv_autoplaca }}</td>
+    <td>{{ o.datum_postavljanja.strftime('%d.%m.%Y.') }}</td>
+    <td>
+      {% for akcija, tekst in [('odobri', 'Odobri'), ('odbij', 'Odbij')] %}
+      <form method="post" class="u-redu" action="{{ url_for('admin_oglas', oglas_id=o.sifra_oglasa, akcija=akcija) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">{{ tekst }}</button>
+      </form>
+      {% endfor %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4">Nema oglasa na čekanju.</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Rezervacije na čekanju</h2>
+<table>
+  <tr><th>Klijent</th><th>Vozilo</th><th>Period</th><th></th></tr>
+  {% for r in rezervacije %}
+  <tr>
+    <td>{{ r.klijent.ime }} {{ r.klijent.prezime }}</td>
+    <td>{{ r.vozilo.model.marka }} {{ r.vozilo.model.naziv_modela }}</td>
+    <td>{{ r.datum_od.strftime('%d.%m.%Y.') }} &ndash; {{ r.datum_do.strftime('%d.%m.%Y.') }}</td>
+    <td>
+      {% for akcija, tekst in [('potvrdi', 'Potvrdi'), ('odbij', 'Odbij')] %}
+      <form method="post" class="u-redu" action="{{ url_for('admin_rezervacija', rezervacija_id=r.sifra_rezervacije, akcija=akcija) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">{{ tekst }}</button>
+      </form>
+      {% endfor %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4">Nema rezervacija na čekanju.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

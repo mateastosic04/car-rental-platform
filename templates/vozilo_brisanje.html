@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block naslov %}Brisanje vozila{% endblock %}
+{% block sadrzaj %}
+<h1>Brisanje vozila</h1>
+<p>Vozilo: <strong>{{ v.model.marka }} {{ v.model.naziv_modela }}</strong> ({{ v.registarska_oznaka }})</p>
+{% if ima_rezervacije %}
+  <p class="greske">Vozilo ima rezervacije i ne može se obrisati.</p>
+{% else %}
+  <p>Biće obrisano vozilo i njegovi oglasi. Ova radnja se ne može poništiti.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="dugme opasno" type="submit">Da, obriši zapis</button>
+  </form>
+{% endif %}
+<p><a href="{{ url_for('autoplac', autoplac_id=v.sifra_autoplaca) }}">Odustani</a></p>
+{% endblock %}

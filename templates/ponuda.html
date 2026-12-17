@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block naslov %}Ponuda{% endblock %}
+{% block sadrzaj %}
+<h1>Ponuda vozila</h1>
+<form method="get" class="filter">
+  <label>Marka
+    <select name="marka">
+      <option value="">Sve</option>
+      {% for m in marke %}<option value="{{ m }}" {% if m == filter.marka %}selected{% endif %}>{{ m }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Mesto
+    <select name="mesto">
+      <option value="">Sva</option>
+      {% for m in mesta %}<option value="{{ m }}" {% if m == filter.mesto %}selected{% endif %}>{{ m }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Menjač
+    <select name="menjac">
+      <option value="">Svi</option>
+      {% for m in menjaci %}<option value="{{ m }}" {% if m == filter.menjac %}selected{% endif %}>{{ m }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Cena do (po danu)
+    <input name="cena_do" value="{{ filter.cena_do }}" inputmode="decimal" size="6">
+  </label>
+  <button class="dugme" type="submit">Filtriraj</button>
+</form>
+{% include "_greske.html" %}
+<div class="kartice">
+  {% for o in oglasi %}
+  <article class="kartica">
+    <h2>{{ o.vozilo.model.marka }} {{ o.vozilo.model.naziv_modela }}</h2>
+    <p>{{ o.vozilo.karoserija }}, {{ o.vozilo.tip_menjaca }}, {{ o.vozilo.godiste }}.</p>
+    <p>{{ o.vozilo.autoplac.naziv_autoplaca }}, {{ o.vozilo.autoplac.mesto }}</p>
+    <p class="cena">{{ "%.2f"|format(o.vozilo.cena_po_danu) }} € / dan</p>
+    <a class="dugme" href="{{ url_for('oglas', oglas_id=o.sifra_oglasa) }}">Detalji i rezervacija</a>
+  </article>
+  {% else %}
+  <p>Nema vozila koja odgovaraju filterima.</p>
+  {% endfor %}
+</div>
+{% endblock %}

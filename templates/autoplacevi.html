@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block naslov %}Autoplacevi{% endblock %}
+{% block sadrzaj %}
+<h1>Autoplacevi</h1>
+<ul class="lista">
+  {% for a in autoplacevi %}
+  <li><a href="{{ url_for('autoplac', autoplac_id=a.sifra_autoplaca) }}">{{ a.naziv_autoplaca }}</a>, {{ a.mesto }}</li>
+  {% else %}
+  <li>Nema autoplaceva.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

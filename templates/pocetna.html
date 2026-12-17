@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block sadrzaj %}
+<h1>Iznajmite automobil od proverenih autoplaceva</h1>
+<p>Platforma povezuje autoplacevi i klijente: autoplacevi objavljuju vozila, a klijenti pretražuju ponudu po filterima i rezervišu vozilo.</p>
+<p class="brojevi"><strong>{{ broj_oglasa }}</strong> aktivnih oglasa &middot; <strong>{{ broj_autoplaceva }}</strong> autoplaceva</p>
+<p>
+  <a class="dugme" href="{{ url_for('ponuda') }}">Pretraži ponudu</a>
+  <a class="dugme sekundarno" href="{{ url_for('novi_klijent') }}">Registruj klijenta</a>
+  <a class="dugme sekundarno" href="{{ url_for('autoplacevi') }}">Autoplacevi</a>
+</p>
+{% endblock %}

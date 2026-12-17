@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="sr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block naslov %}Car platform{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <a class="logo" href="{{ url_for('pocetna') }}">Car platform</a>
+  <nav>
+    <a href="{{ url_for('ponuda') }}">Ponuda</a>
+    <a href="{{ url_for('rezervacije') }}">Rezervacije</a>
+    <a href="{{ url_for('autoplacevi') }}">Autoplacevi</a>
+    <a href="{{ url_for('admin') }}">Administrator</a>
+  </nav>
+</header>
+<main>
+  {% for poruka in get_flashed_messages() %}
+    <p class="poruka">{{ poruka }}</p>
+  {% endfor %}
+  {% block sadrzaj %}{% endblock %}
+</main>
+</body>
+</html>

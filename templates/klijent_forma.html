@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block naslov %}Novi klijent{% endblock %}
+{% block sadrzaj %}
+<h1>Novi klijent</h1>
+{% include "_greske.html" %}
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Ime <input name="ime" value="{{ forma['ime'] }}" maxlength="50" required></label>
+  <label>Prezime <input name="prezime" value="{{ forma['prezime'] }}" maxlength="50" required></label>
+  <label>Pol
+    <select name="pol">
+      <option value="" {% if not forma['pol'] %}selected{% endif %}>Nije navedeno</option>
+      <option value="M" {% if forma['pol'] == 'M' %}selected{% endif %}>M</option>
+      <option value="Ž" {% if forma['pol'] == 'Ž' %}selected{% endif %}>Ž</option>
+    </select>
+  </label>
+  <label>Broj vozačke dozvole <input name="broj_vozacke_dozvole" value="{{ forma['broj_vozacke_dozvole'] }}" maxlength="30" required></label>
+  <label>Adresa <input name="adresa" value="{{ forma['adresa'] }}" maxlength="150"></label>
+  <label>Telefon <input name="telefon" value="{{ forma['telefon'] }}" maxlength="30" required></label>
+  <label>Email <input name="email" value="{{ forma['email'] }}" maxlength="120" required></label>
+  <button class="dugme" type="submit">Sačuvaj</button>
+</form>
+{% endblock %}
