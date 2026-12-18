@@ -11,9 +11,25 @@
   <a class="logo" href="{{ url_for('pocetna') }}">Car platform</a>
   <nav>
     <a href="{{ url_for('ponuda') }}">Ponuda</a>
-    <a href="{{ url_for('rezervacije') }}">Rezervacije</a>
-    <a href="{{ url_for('autoplacevi') }}">Autoplacevi</a>
-    <a href="{{ url_for('admin') }}">Administrator</a>
+    {% if uloga == 'klijent' %}
+      <a href="{{ url_for('rezervacije') }}">Moje rezervacije</a>
+    {% elif uloga == 'autoplac' %}
+      <a href="{{ url_for('autoplac', autoplac_id=korisnik_id) }}">Moji automobili</a>
+      <a href="{{ url_for('rezervacije') }}">Rezervacije</a>
+    {% elif uloga == 'administrator' %}
+      <a href="{{ url_for('admin') }}">Oglasi i rezervacije</a>
+      <a href="{{ url_for('rezervacije') }}">Sve rezervacije</a>
+    {% endif %}
+    {% if uloga %}
+      <span class="korisnik">{{ korisnik_ime }} ({{ uloga }})</span>
+      <form method="post" action="{{ url_for('odjava') }}" class="u-redu">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Odjava</button>
+      </form>
+    {% else %}
+      <a href="{{ url_for('prijava') }}">Prijava</a>
+      <a href="{{ url_for('novi_klijent') }}">Registracija</a>
+    {% endif %}
   </nav>
 </header>
 <main>

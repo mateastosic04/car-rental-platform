@@ -34,3 +34,7 @@ th { background: #ecebe5; }
 .u-redu { display: inline; }
 .lista li { margin: 6px 0; }
 @media (max-width: 640px) { table { display: block; overflow-x: auto; } input, select, textarea { min-width: 0; width: 100%; } }
+
+.korisnik { margin-left: 18px; color: #fff; opacity: .7; font-size: .9rem; }
+nav .u-redu button { margin-left: 12px; background: none; color: #fff; border: 1px solid #fff; border-radius: 6px; padding: 3px 10px; cursor: pointer; font: inherit; opacity: .85; }
+nav .u-redu button:hover { opacity: 1; }

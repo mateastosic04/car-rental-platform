@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block naslov %}Prijava{% endblock %}
+{% block sadrzaj %}
+<h1>Prijava</h1>
+{% include "_greske.html" %}
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Prijavljujem se kao
+    <select name="uloga">
+      <option value="klijent" {% if forma['uloga'] == 'klijent' %}selected{% endif %}>Klijent</option>
+      <option value="autoplac" {% if forma['uloga'] == 'autoplac' %}selected{% endif %}>Autoplac</option>
+      <option value="administrator" {% if forma['uloga'] == 'administrator' %}selected{% endif %}>Administrator</option>
+    </select>
+  </label>
+  <label>Email <input type="email" name="email" value="{{ forma['email'] }}" required></label>
+  <label>Lozinka <input type="password" name="lozinka" required></label>
+  <button class="dugme" type="submit">Prijavi se</button>
+</form>
+<p>Nemate nalog klijenta? <a href="{{ url_for('novi_klijent') }}">Registrujte se.</a></p>
+{% endblock %}

@@ -1,18 +1,9 @@
 {% extends "base.html" %}
 {% block naslov %}Rezervacije{% endblock %}
 {% block sadrzaj %}
-<h1>Rezervacije</h1>
-<form method="get" class="filter">
-  <label>Klijent
-    <select name="klijent">
-      <option value="">Svi</option>
-      {% for k in klijenti %}
-      <option value="{{ k.sifra_klijenta }}" {% if izabran == k.sifra_klijenta|string %}selected{% endif %}>{{ k.ime }} {{ k.prezime }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  <button class="dugme" type="submit">Prikaži</button>
-</form>
+{% if uloga == 'klijent' %}<h1>Moje rezervacije</h1>
+{% elif uloga == 'autoplac' %}<h1>Rezervacije mojih vozila</h1>
+{% else %}<h1>Sve rezervacije</h1>{% endif %}
 <table>
   <tr><th>#</th><th>Klijent</th><th>Vozilo</th><th>Period</th><th>Status</th><th></th></tr>
   {% for r in rezervacije %}

@@ -13,20 +13,18 @@
 {% if oglas.dodatne_informacije %}<p>{{ oglas.dodatne_informacije }}</p>{% endif %}
 
 <h2>Rezervacija</h2>
-{% include "_greske.html" %}
-<form method="post">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <label>Klijent
-    <select name="sifra_klijenta" required>
-      <option value="">Izaberite klijenta</option>
-      {% for k in klijenti %}
-      <option value="{{ k.sifra_klijenta }}" {% if forma['sifra_klijenta'] == k.sifra_klijenta|string %}selected{% endif %}>{{ k.ime }} {{ k.prezime }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  <label>Datum od <input type="date" name="datum_od" value="{{ forma['datum_od'] }}" required></label>
-  <label>Datum do <input type="date" name="datum_do" value="{{ forma['datum_do'] }}" required></label>
-  <button class="dugme" type="submit">Rezerviši</button>
-</form>
-<p><a href="{{ url_for('novi_klijent') }}">Nemate nalog klijenta? Dodajte ga.</a></p>
+{% if uloga == 'klijent' %}
+  {% include "_greske.html" %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Datum od <input type="date" name="datum_od" value="{{ forma['datum_od'] }}" required></label>
+    <label>Datum do <input type="date" name="datum_do" value="{{ forma['datum_do'] }}" required></label>
+    <button class="dugme" type="submit">Rezerviši</button>
+  </form>
+{% elif uloga %}
+  <p>Rezervaciju mogu da naprave samo klijenti.</p>
+{% else %}
+  <p><a href="{{ url_for('prijava') }}">Prijavite se</a> kao klijent da biste rezervisali,
+     ili <a href="{{ url_for('novi_klijent') }}">napravite nalog</a>.</p>
+{% endif %}
 {% endblock %}

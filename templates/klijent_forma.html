@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block naslov %}Novi klijent{% endblock %}
+{% block naslov %}Registracija{% endblock %}
 {% block sadrzaj %}
-<h1>Novi klijent</h1>
+<h1>Registracija klijenta</h1>
 {% include "_greske.html" %}
 <form method="post">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -18,6 +18,8 @@
   <label>Adresa <input name="adresa" value="{{ forma['adresa'] }}" maxlength="150"></label>
   <label>Telefon <input name="telefon" value="{{ forma['telefon'] }}" maxlength="30" required></label>
   <label>Email <input name="email" value="{{ forma['email'] }}" maxlength="120" required></label>
-  <button class="dugme" type="submit">Sačuvaj</button>
+  <label>Lozinka (najmanje 6 znakova) <input type="password" name="lozinka" required></label>
+  <label>Ponovite lozinku <input type="password" name="lozinka2" required></label>
+  <button class="dugme" type="submit">Napravi nalog</button>
 </form>
 {% endblock %}

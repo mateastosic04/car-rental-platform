@@ -1,8 +1,9 @@
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
-from werkzeug.security import generate_password_hash
+from functools import wraps
+from werkzeug.security import check_password_hash, generate_password_hash
 
-from flask import Flask, abort, flash, redirect, render_template, request, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
 from flask_wtf import CSRFProtect
 from sqlalchemy import URL
 from sqlalchemy.exc import SQLAlchemyError
@@ -38,6 +39,10 @@ POLJA_VOZILA = ["sifra_modela", "registarska_oznaka", "karoserija",
 POLJA_KLIJENTA = ["ime", "prezime", "pol", "broj_vozacke_dozvole",
                   "adresa", "telefon", "email"]
 NAJDUZA_REZERVACIJA = 60  # dana
+NAJKRACA_LOZINKA = 6
+
+# Koja klasa modela odgovara kojoj ulozi pri prijavi
+ULOGE = {"klijent": Klijent, "autoplac": Autoplac, "administrator": Administrator}
 
 
 # ---------------------------------------------------------------- pomoćne funkcije
@@ -60,6 +65,87 @@ def sacuvaj_promene():
 
 def procitaj_formu(polja):
     return {p: request.form.get(p, "").strip() for p in polja}
+
+
+# ---------------------------------------------------------------- prijava i uloge
+
+def uloga_obavezna(*dozvoljene):
+    """Dekorator: ruta je dostupna samo prijavljenom korisniku jedne od navedenih uloga.
+    Neprijavljen korisnik ide na prijavu, a prijavljen sa pogrešnom ulogom dobija 403."""
+    def dekorator(funkcija):
+        @wraps(funkcija)
+        def omotac(*args, **kwargs):
+            if "uloga" not in session:
+                flash("Prijavite se da biste nastavili.")
+                return redirect(url_for("prijava"))
+            if session["uloga"] not in dozvoljene:
+                abort(403)
+            return funkcija(*args, **kwargs)
+        return omotac
+    return dekorator
+
+
+@app.context_processor
+def podaci_o_korisniku():
+    """Čini uloga, korisnik_id i korisnik_ime dostupnim u svim šablonima."""
+    return {"uloga": session.get("uloga"),
+            "korisnik_id": session.get("korisnik_id"),
+            "korisnik_ime": session.get("ime")}
+
+
+def identitet(uloga, korisnik):
+    """Vraća (šifru, ime za prikaz) prijavljenog korisnika."""
+    if uloga == "klijent":
+        return korisnik.sifra_klijenta, f"{korisnik.ime} {korisnik.prezime}"
+    if uloga == "autoplac":
+        return korisnik.sifra_autoplaca, korisnik.naziv_autoplaca
+    return korisnik.sifra_administratora, f"{korisnik.ime} {korisnik.prezime}"
+
+
+def sme_da_vidi(r):
+    """Rezervaciju vidi administrator, klijent koji ju je napravio i autoplac čije je vozilo."""
+    uloga = session.get("uloga")
+    korisnik_id = session.get("korisnik_id")
+    return (uloga == "administrator"
+            or (uloga == "klijent" and r.sifra_klijenta == korisnik_id)
+            or (uloga == "autoplac" and r.vozilo.sifra_autoplaca == korisnik_id))
+
+
+@app.route("/prijava", methods=["GET", "POST"])
+def prijava():
+    forma = {"email": "", "uloga": "klijent"}
+    greske = []
+    if request.method == "POST":
+        forma = procitaj_formu(["email", "uloga"])
+        lozinka = request.form.get("lozinka", "")  # lozinku ne sečemo i ne vraćamo u formu
+        klasa = ULOGE.get(forma["uloga"])
+        korisnik = None
+        if klasa is not None:
+            korisnik = db.session.scalar(db.select(klasa).where(klasa.email == forma["email"]))
+        # Ista poruka za nepostojeći email i pogrešnu lozinku
+        if korisnik is None or not check_password_hash(korisnik.lozinka_hash, lozinka):
+            greske.append("Pogrešan email ili lozinka.")
+        else:
+            korisnik_id, ime = identitet(forma["uloga"], korisnik)
+            session.clear()
+            session["uloga"] = forma["uloga"]
+            session["korisnik_id"] = korisnik_id
+            session["ime"] = ime
+            flash(f"Dobrodošli, {ime}.")
+            if forma["uloga"] == "autoplac":
+                return redirect(url_for("autoplac", autoplac_id=korisnik_id), code=303)
+            if forma["uloga"] == "administrator":
+                return redirect(url_for("admin"), code=303)
+            return redirect(url_for("ponuda"), code=303)
+        return render_template("prijava.html", forma=forma, greske=greske), 400
+    return render_template("prijava.html", forma=forma, greske=greske)
+
+
+@app.route("/odjava", methods=["POST"])
+def odjava():
+    session.clear()
+    flash("Odjavljeni ste.")
+    return redirect(url_for("pocetna"), code=303)
 
 
 # ---------------------------------------------------------------- provere unosa
@@ -179,7 +265,7 @@ def proveri_klijenta(forma):
     return podaci, greske
 
 
-# ---------------------------------------------------------------- ponuda (klijent)
+# ---------------------------------------------------------------- javne stranice i klijent
 
 @app.route("/")
 def pocetna():
@@ -234,13 +320,16 @@ def oglas(oglas_id):
     o = db.get_or_404(Oglas, oglas_id)
     if o.status.naziv_statusa != "Aktivan":
         abort(404)  # klijenti vide samo odobrene oglase
-    klijenti = db.session.scalars(
-        db.select(Klijent).order_by(Klijent.prezime, Klijent.ime)).all()
-    forma = {"sifra_klijenta": "", "datum_od": "", "datum_do": ""}
+    forma = {"datum_od": "", "datum_do": ""}
     greske = []
 
     if request.method == "POST":
+        if session.get("uloga") != "klijent":
+            flash("Rezervaciju može da napravi samo prijavljen klijent.")
+            return redirect(url_for("prijava"), code=303)
         forma = procitaj_formu(forma.keys())
+        # Klijent dolazi iz sesije, ne iz forme: niko ne može da rezerviše u tuđe ime.
+        forma["sifra_klijenta"] = str(session["korisnik_id"])
         podaci, greske = proveri_rezervaciju(forma, o.vozilo)
         if not greske:
             r = Rezervacija(
@@ -253,35 +342,38 @@ def oglas(oglas_id):
                 flash("Rezervacija je poslata i čeka potvrdu administratora.")
                 return redirect(url_for("rezervacija", rezervacija_id=r.sifra_rezervacije),
                                 code=303)
-        return render_template("oglas.html", oglas=o, klijenti=klijenti,
-                               forma=forma, greske=greske), 400
-    return render_template("oglas.html", oglas=o, klijenti=klijenti,
-                           forma=forma, greske=greske)
+        return render_template("oglas.html", oglas=o, forma=forma, greske=greske), 400
+    return render_template("oglas.html", oglas=o, forma=forma, greske=greske)
 
 
 @app.route("/rezervacije")
+@uloga_obavezna("klijent", "autoplac", "administrator")
 def rezervacije():
-    klijent_tekst = request.args.get("klijent", "").strip()
     upit = db.select(Rezervacija).order_by(Rezervacija.datum_od.desc(),
                                            Rezervacija.sifra_rezervacije.desc())
-    if klijent_tekst.isdigit():
-        upit = upit.where(Rezervacija.sifra_klijenta == int(klijent_tekst))
-    klijenti = db.session.scalars(
-        db.select(Klijent).order_by(Klijent.prezime, Klijent.ime)).all()
+    if session["uloga"] == "klijent":      # klijent vidi samo svoje rezervacije
+        upit = upit.where(Rezervacija.sifra_klijenta == session["korisnik_id"])
+    elif session["uloga"] == "autoplac":   # autoplac vidi rezervacije svojih vozila
+        upit = upit.join(Rezervacija.vozilo).where(Vozilo.sifra_autoplaca == session["korisnik_id"])
     return render_template("rezervacije.html",
-                           rezervacije=db.session.scalars(upit).all(),
-                           klijenti=klijenti, izabran=klijent_tekst)
+                           rezervacije=db.session.scalars(upit).all())
 
 
 @app.route("/rezervacija/<int:rezervacija_id>")
+@uloga_obavezna("klijent", "autoplac", "administrator")
 def rezervacija(rezervacija_id):
     r = db.get_or_404(Rezervacija, rezervacija_id)
+    if not sme_da_vidi(r):
+        abort(403)
     return render_template("rezervacija.html", r=r)
 
 
 @app.route("/rezervacija/<int:rezervacija_id>/otkazi", methods=["POST"])
+@uloga_obavezna("klijent", "autoplac", "administrator")
 def otkazi_rezervaciju(rezervacija_id):
     r = db.get_or_404(Rezervacija, rezervacija_id)
+    if not sme_da_vidi(r):
+        abort(403)
     if r.status.naziv_statusa not in ("Na čekanju", "Potvrđena"):
         flash(f"Rezervacija se ne može otkazati (status: {r.status.naziv_statusa}).")
     else:
@@ -291,39 +383,46 @@ def otkazi_rezervaciju(rezervacija_id):
     return redirect(url_for("rezervacija", rezervacija_id=r.sifra_rezervacije), code=303)
 
 
-@app.route("/klijent/novi", methods=["GET", "POST"])
+@app.route("/registracija", methods=["GET", "POST"])
 def novi_klijent():
     forma = {p: "" for p in POLJA_KLIJENTA}
     greske = []
     if request.method == "POST":
         forma = procitaj_formu(POLJA_KLIJENTA)
+        lozinka = request.form.get("lozinka", "")
+        lozinka2 = request.form.get("lozinka2", "")
         podaci, greske = proveri_klijenta(forma)
+        if len(lozinka) < NAJKRACA_LOZINKA:
+            greske.append(f"Lozinka mora imati najmanje {NAJKRACA_LOZINKA} znakova.")
+        elif lozinka != lozinka2:
+            greske.append("Lozinke se ne poklapaju.")
         if not greske:
+            podaci["lozinka_hash"] = generate_password_hash(lozinka)
             db.session.add(Klijent(**podaci))
             if sacuvaj_promene():
-                flash("Klijent je dodat. Sada možete praviti rezervacije.")
-                return redirect(url_for("ponuda"), code=303)
+                flash("Nalog je napravljen. Sada se možete prijaviti.")
+                return redirect(url_for("prijava"), code=303)
         return render_template("klijent_forma.html", forma=forma, greske=greske), 400
     return render_template("klijent_forma.html", forma=forma, greske=greske)
 
 
 # ---------------------------------------------------------------- autoplac
 
-@app.route("/autoplacevi")
-def autoplacevi():
-    lista = db.session.scalars(db.select(Autoplac).order_by(Autoplac.naziv_autoplaca)).all()
-    return render_template("autoplacevi.html", autoplacevi=lista)
-
-
 @app.route("/autoplac/<int:autoplac_id>")
+@uloga_obavezna("autoplac")
 def autoplac(autoplac_id):
     a = db.get_or_404(Autoplac, autoplac_id)
+    if a.sifra_autoplaca != session["korisnik_id"]:  # autoplac vidi samo svoju stranu
+        abort(403)
     return render_template("autoplac.html", a=a)
 
 
 @app.route("/autoplac/<int:autoplac_id>/vozilo/novo", methods=["GET", "POST"])
+@uloga_obavezna("autoplac")
 def novo_vozilo(autoplac_id):
     a = db.get_or_404(Autoplac, autoplac_id)
+    if a.sifra_autoplaca != session["korisnik_id"]:  # samo u svoj autoplac
+        abort(403)
     forma = {p: "" for p in POLJA_VOZILA}
     greske = []
     if request.method == "POST":
@@ -354,8 +453,11 @@ def sviModeli():
 
 
 @app.route("/vozilo/<int:vozilo_id>/izmena", methods=["GET", "POST"])
+@uloga_obavezna("autoplac")
 def izmeni_vozilo(vozilo_id):
     v = db.get_or_404(Vozilo, vozilo_id)
+    if v.sifra_autoplaca != session["korisnik_id"]:  # samo svoja vozila
+        abort(403)
     o = v.oglasi[0] if v.oglasi else None
     forma = {
         "sifra_modela": str(v.sifra_modela),
@@ -388,8 +490,11 @@ def izmeni_vozilo(vozilo_id):
 
 
 @app.route("/vozilo/<int:vozilo_id>/brisanje", methods=["GET", "POST"])
+@uloga_obavezna("autoplac")
 def obrisi_vozilo(vozilo_id):
     v = db.get_or_404(Vozilo, vozilo_id)
+    if v.sifra_autoplaca != session["korisnik_id"]:  # samo svoja vozila
+        abort(403)
     ima_rezervacije = len(v.rezervacije) > 0
     if request.method == "POST":
         # Poslovno pravilo: vozilo na koje se pozivaju rezervacije se ne briše.
@@ -408,6 +513,7 @@ def obrisi_vozilo(vozilo_id):
 # ---------------------------------------------------------------- administrator
 
 @app.route("/admin")
+@uloga_obavezna("administrator")
 def admin():
     oglasi = db.session.scalars(
         db.select(Oglas).join(Oglas.status)
@@ -425,6 +531,7 @@ def prvi_administrator():
 
 
 @app.route("/admin/oglas/<int:oglas_id>/<akcija>", methods=["POST"])
+@uloga_obavezna("administrator")
 def admin_oglas(oglas_id, akcija):
     if akcija not in ("odobri", "odbij"):
         abort(404)
@@ -433,13 +540,14 @@ def admin_oglas(oglas_id, akcija):
         flash("Oglas je već obrađen.")
     else:
         o.status = nadji_status(StatusOglasa, "Aktivan" if akcija == "odobri" else "Odbijen")
-        o.administrator = prvi_administrator()
+        o.sifra_administratora = session["korisnik_id"]  # administrator koji je obradio oglas
         if sacuvaj_promene():
             flash("Oglas je odobren." if akcija == "odobri" else "Oglas je odbijen.")
     return redirect(url_for("admin"), code=303)
 
 
 @app.route("/admin/rezervacija/<int:rezervacija_id>/<akcija>", methods=["POST"])
+@uloga_obavezna("administrator")
 def admin_rezervacija(rezervacija_id, akcija):
     if akcija not in ("potvrdi", "odbij"):
         abort(404)
@@ -448,7 +556,7 @@ def admin_rezervacija(rezervacija_id, akcija):
         flash("Rezervacija je već obrađena.")
     else:
         r.status = nadji_status(StatusRezervacije, "Potvrđena" if akcija == "potvrdi" else "Otkazana")
-        r.administrator = prvi_administrator()
+        r.sifra_administratora = session["korisnik_id"]
         if sacuvaj_promene():
             flash("Rezervacija je potvrđena." if akcija == "potvrdi" else "Rezervacija je odbijena.")
     return redirect(url_for("admin"), code=303)
