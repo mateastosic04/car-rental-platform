@@ -3,6 +3,7 @@
 {% block sadrzaj %}
 {% set v = oglas.vozilo %}
 <h1>{{ v.model.marka }} {{ v.model.naziv_modela }}</h1>
+<img class="slika-velika" src="{{ url_for('static', filename='slike/' ~ (v.model.naziv_modela|lower|replace(' ', '-')) ~ '.jpg') }}" alt="{{ v.model.marka }}" onerror="this.style.display='none'">
 <ul class="podaci">
   <li>Karoserija: {{ v.karoserija }}</li>
   <li>Menjač: {{ v.tip_menjaca }}</li>

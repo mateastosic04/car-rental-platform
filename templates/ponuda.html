@@ -30,6 +30,7 @@
 <div class="kartice">
   {% for o in oglasi %}
   <article class="kartica">
+    <img class="slika" src="{{ url_for('static', filename='slike/' ~ (o.vozilo.model.naziv_modela|lower|replace(' ', '-')) ~ '.jpg') }}" alt="{{ o.vozilo.model.marka }}" onerror="this.style.display='none'">
     <h2>{{ o.vozilo.model.marka }} {{ o.vozilo.model.naziv_modela }}</h2>
     <p>{{ o.vozilo.karoserija }}, {{ o.vozilo.tip_menjaca }}, {{ o.vozilo.godiste }}.</p>
     <p>{{ o.vozilo.autoplac.naziv_autoplaca }}, {{ o.vozilo.autoplac.mesto }}</p>

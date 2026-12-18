@@ -47,6 +47,7 @@ class Vozilo(db.Model):
     tip_menjaca = db.Column(db.String(30), nullable=False)
     godiste = db.Column(db.Integer, nullable=False)
     cena_po_danu = db.Column(db.Numeric(10, 2), nullable=False)
+    
 
     autoplac = db.relationship("Autoplac", back_populates="vozila")
     model = db.relationship("ModelVozila", back_populates="vozila")

@@ -269,12 +269,7 @@ def proveri_klijenta(forma):
 
 @app.route("/")
 def pocetna():
-    broj_oglasa = db.session.scalar(
-        db.select(db.func.count()).select_from(Oglas).join(Oglas.status)
-        .where(StatusOglasa.naziv_statusa == "Aktivan"))
-    broj_autoplaceva = db.session.scalar(db.select(db.func.count()).select_from(Autoplac))
-    return render_template("pocetna.html", broj_oglasa=broj_oglasa,
-                           broj_autoplaceva=broj_autoplaceva)
+    return render_template("pocetna.html")
 
 
 @app.route("/ponuda")
