@@ -3,35 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block naslov %}Car platform{% endblock %}</title>
+  <title>{% block naslov %}PitStop{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-<header>
-  <a class="logo" href="{{ url_for('pocetna') }}">Car platform</a>
+<aside class="meni">
+  <a class="logo" href="{{ url_for('pocetna') }}">🚗 PitStop</a>
   <nav>
-    <a href="{{ url_for('ponuda') }}">Ponuda</a>
+    <a href="{{ url_for('pocetna') }}" class="{{ 'aktivan' if request.endpoint == 'pocetna' }}">Početna</a>
+    <a href="{{ url_for('ponuda') }}" class="{{ 'aktivan' if request.endpoint in ('ponuda', 'oglas') }}">Ponuda</a>
     {% if uloga == 'klijent' %}
-      <a href="{{ url_for('rezervacije') }}">Moje rezervacije</a>
+      <a href="{{ url_for('rezervacije') }}" class="{{ 'aktivan' if request.endpoint in ('rezervacije', 'rezervacija') }}">Moje rezervacije</a>
     {% elif uloga == 'autoplac' %}
-      <a href="{{ url_for('autoplac', autoplac_id=korisnik_id) }}">Moji automobili</a>
-      <a href="{{ url_for('rezervacije') }}">Rezervacije</a>
+      <a href="{{ url_for('autoplac', autoplac_id=korisnik_id) }}" class="{{ 'aktivan' if request.endpoint in ('autoplac', 'novo_vozilo', 'izmeni_vozilo', 'obrisi_vozilo') }}">Moji automobili</a>
+      <a href="{{ url_for('rezervacije') }}" class="{{ 'aktivan' if request.endpoint in ('rezervacije', 'rezervacija') }}">Rezervacije</a>
     {% elif uloga == 'administrator' %}
-      <a href="{{ url_for('admin') }}">Oglasi i rezervacije</a>
-      <a href="{{ url_for('rezervacije') }}">Sve rezervacije</a>
+      <a href="{{ url_for('admin') }}" class="{{ 'aktivan' if request.endpoint == 'admin' }}">Oglasi i rezervacije</a>
+      <a href="{{ url_for('rezervacije') }}" class="{{ 'aktivan' if request.endpoint in ('rezervacije', 'rezervacija') }}">Sve rezervacije</a>
     {% endif %}
+  </nav>
+  <div class="korisnik-okvir">
     {% if uloga %}
-      <span class="korisnik">{{ korisnik_ime }} ({{ uloga }})</span>
+      <p class="korisnik">{{ korisnik_ime }}<br><small>{{ uloga }}</small></p>
       <form method="post" action="{{ url_for('odjava') }}" class="u-redu">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit">Odjava</button>
       </form>
     {% else %}
-      <a href="{{ url_for('prijava') }}">Prijava</a>
-      <a href="{{ url_for('novi_klijent') }}">Registracija</a>
+      <a class="dugme" href="{{ url_for('prijava') }}">Prijava</a>
+      <a class="dugme sekundarno" href="{{ url_for('novi_klijent') }}">Registracija</a>
     {% endif %}
-  </nav>
-</header>
+  </div>
+</aside>
 <main>
   {% for poruka in get_flashed_messages() %}
     <p class="poruka">{{ poruka }}</p>

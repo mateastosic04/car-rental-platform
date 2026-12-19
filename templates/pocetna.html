@@ -1,24 +1,26 @@
 {% extends "base.html" %}
 {% block sadrzaj %}
 <section class="hero">
-  <p class="nadnaslov">Dobro došli na Car platform</p>
+  <p class="nadnaslov">Dobro došli u PitStop</p>
   <h1>Pronađite automobil za svako putovanje</h1>
-  <p>Na jednom mestu spajamo vozače i autoplaceve. Uporedite ponude, izaberite vozilo koje vam odgovara i rezervišite ga za nekoliko minuta.</p>
-  <a class="dugme veliko" href="{{ url_for('ponuda') }}">Pogledaj ponudu</a>
+  <p>Na jednom mestu spajamo vozače i autoplacevi. Uporedite ponude, izaberite vozilo koje vam odgovara i rezervišite ga za nekoliko minuta.</p>
+  {% if uloga != 'autoplac' %}
+    <a class="dugme veliko" href="{{ url_for('ponuda') }}">Pogledaj ponudu</a>
+  {% endif %}
 </section>
 
 <h2>Kako to funkcioniše</h2>
 <div class="koraci">
   <div class="korak"><strong>1. Pretražite</strong><p>Filtrirajte vozila po marki, mestu, menjaču i ceni.</p></div>
-  <div class="korak"><strong>2. Rezervišite</strong><p>Izaberite datume, pošaljite rezervaciju i obezbedite željeni automobil.</p></div>
-  <div class="korak"><strong>3. Vozite</strong><p>Kad rezervacija bude potvrđena, vozilo vas čeka.</p></div>
+  <div class="korak"><strong>2. Rezervišite</strong><p>Izaberite datume i pošaljite rezervaciju, a mi je prosleđujemo na potvrdu.</p></div>
+  <div class="korak"><strong>3. Vozite</strong><p>Kad rezervacija bude potvrđena i plaćena, vozilo vas čeka.</p></div>
 </div>
 
-<h2>Zašto Car platform</h2>
+<h2>Zašto PitStop</h2>
 <div class="koraci">
   <div class="korak"><strong>Proverene ponude</strong><p>Svaki oglas pregleda administrator pre objave.</p></div>
   <div class="korak"><strong>Pregledna cena</strong><p>Ukupna cena se računa pre slanja rezervacije.</p></div>
-  <div class="korak"><strong>Sve na jednom mestu</strong><p>Vozila sa više autoplaceva, jedna prijava, najbolja ponuda.</p></div>
+  <div class="korak"><strong>Sve na jednom mestu</strong><p>Vozila više autoplaceva, jedna prijava, jedan pregled rezervacija.</p></div>
 </div>
 
 {% if not uloga %}
