@@ -32,7 +32,7 @@ csrf = CSRFProtect(app)
 db.init_app(app)
 
 
-KAROSERIJE = ["Hečbek", "Limuzina", "Karavan", "SUV", "Kupe", "Monovolumen"]
+KAROSERIJE = ["Hečbek", "Limuzina", "Karavan", "SUV", "Kupe"]
 MENJACI = ["Manuelni", "Automatski"]
 POLJA_VOZILA = ["sifra_modela", "registarska_oznaka", "karoserija",
                 "tip_menjaca", "godiste", "cena_po_danu", "dodatne_informacije"]
@@ -685,6 +685,22 @@ def primer_podaci():
                      datum_od=danas + timedelta(days=5), datum_do=danas + timedelta(days=8))
     r2 = Rezervacija(klijent=k2, vozilo=v2, status=s_rez["Na čekanju"],
                      datum_od=danas + timedelta(days=10), datum_do=danas + timedelta(days=12))
+
+
+    dodatni_modeli = [
+        ("Fiat", "Punto"), ("Fiat", "500"), ("Fiat", "Panda"),
+        ("Opel", "Astra"), ("Opel", "Corsa"),
+        ("Renault", "Clio"), ("Renault", "Megane"),
+        ("Peugeot", "208"), ("Peugeot", "308"),
+        ("Audi", "A3"), ("Audi", "A4"),
+        ("Mercedes-Benz", "C klasa"),
+        ("Volkswagen", "Passat"), ("Volkswagen", "Polo"),
+        ("Ford", "Focus"), ("Ford", "Fiesta"),
+        ("Škoda", "Fabia"), ("Hyundai", "i30"), ("Kia", "Sportage"),
+        ("Dacia", "Duster"), ("Toyota", "Corolla"),
+    ]
+    db.session.add_all([ModelVozila(marka=m, naziv_modela=n) for m, n in dodatni_modeli])
+
 
     db.session.add_all([admin_1, a1, a2, k1, k2, k3, r1, r2, *oglasi,
                         *s_oglasa.values(), *s_rez.values()])
