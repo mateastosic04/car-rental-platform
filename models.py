@@ -148,7 +148,6 @@ class Rezervacija(db.Model):
     vozilo = db.relationship("Vozilo", back_populates="rezervacije")
     administrator = db.relationship("Administrator", back_populates="rezervacije")
     status = db.relationship("StatusRezervacije", back_populates="rezervacije")
-    iznajmljivanja = db.relationship("Iznajmljivanje", back_populates="rezervacija")
     uplate = db.relationship("Uplata", back_populates="rezervacija")
 
     @property
@@ -159,18 +158,6 @@ class Rezervacija(db.Model):
     def ukupna_cena(self):
         return self.broj_dana * self.vozilo.cena_po_danu
 
-
-class Iznajmljivanje(db.Model):
-    __tablename__ = "iznajmljivanje"
-
-    sifra_iznajmljivanja = db.Column(db.Integer, primary_key=True)
-    sifra_rezervacije = db.Column(
-        db.Integer, db.ForeignKey("rezervacija.sifra_rezervacije"), nullable=False
-    )
-    datum_izdavanja = db.Column(db.DateTime, nullable=False)
-    datum_vracanja = db.Column(db.DateTime, nullable=True)
-
-    rezervacija = db.relationship("Rezervacija", back_populates="iznajmljivanja")
 
 
 class Uplata(db.Model):

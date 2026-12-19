@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, timedelta, datetime
 from decimal import Decimal, InvalidOperation
 from functools import wraps
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -25,7 +25,7 @@ app.config["SQLALCHEMY_DATABASE_URI"] = URL.create(
 from models import (
     db, STATUSI_OGLASA, STATUSI_REZERVACIJE,
     Autoplac, ModelVozila, Vozilo, Administrator, StatusOglasa, Oglas,
-    Klijent, StatusRezervacije, Rezervacija,
+    Klijent, StatusRezervacije, Rezervacija, Uplata
 )
 
 csrf = CSRFProtect(app)
@@ -40,6 +40,8 @@ POLJA_KLIJENTA = ["ime", "prezime", "pol", "broj_vozacke_dozvole",
                   "adresa", "telefon", "email"]
 NAJDUZA_REZERVACIJA = 60  # dana
 NAJKRACA_LOZINKA = 6
+NACINI_PLACANJA = ["Kartica", "Uplata na račun"]
+KAPARA_PROCENAT = 30  # kapara je 30% ukupne cene
 
 # Koja klasa modela odgovara kojoj ulozi pri prijavi
 ULOGE = {"klijent": Klijent, "autoplac": Autoplac, "administrator": Administrator}
@@ -66,6 +68,36 @@ def sacuvaj_promene():
 def procitaj_formu(polja):
     return {p: request.form.get(p, "").strip() for p in polja}
 
+def iznos_kapare(r):
+    return (r.ukupna_cena * KAPARA_PROCENAT / 100).quantize(Decimal("0.01"))
+
+
+def sledeca_uplata(r):
+    """Šta klijent sledeće treba da uplati: 'Kapara', 'Preostali iznos', ili None ako je sve plaćeno."""
+    tipovi = {u.tip_uplate for u in r.uplate}
+    if "Kapara" not in tipovi:
+        return "Kapara"
+    if "Preostali iznos" not in tipovi:
+        return "Preostali iznos"
+    return None
+
+
+def iznos_uplate(r, tip):
+    if tip == "Kapara":
+        return iznos_kapare(r)
+    return r.ukupna_cena - iznos_kapare(r)
+
+
+def placanje_status(r):
+    if r.status.naziv_statusa == "Otkazana" and r.uplate:
+        return "kapara zadržana (ne vraća se)"
+    sledeca = sledeca_uplata(r)
+    if sledeca == "Kapara":
+        return "nije plaćeno"
+    if sledeca == "Preostali iznos":
+        return "kapara plaćena"
+    return "plaćeno u celosti"
+
 
 # ---------------------------------------------------------------- prijava i uloge
 
@@ -90,7 +122,8 @@ def podaci_o_korisniku():
     """Čini uloga, korisnik_id i korisnik_ime dostupnim u svim šablonima."""
     return {"uloga": session.get("uloga"),
             "korisnik_id": session.get("korisnik_id"),
-            "korisnik_ime": session.get("ime")}
+            "korisnik_ime": session.get("ime"),
+            "placanje_status": placanje_status}
 
 
 def identitet(uloga, korisnik):
@@ -360,7 +393,10 @@ def rezervacija(rezervacija_id):
     r = db.get_or_404(Rezervacija, rezervacija_id)
     if not sme_da_vidi(r):
         abort(403)
-    return render_template("rezervacija.html", r=r)
+    sledeca = sledeca_uplata(r)
+    iznos = iznos_uplate(r, sledeca) if sledeca else None
+    return render_template("rezervacija.html", r=r, nacini=NACINI_PLACANJA,
+                           sledeca=sledeca, iznos=iznos)
 
 
 @app.route("/rezervacija/<int:rezervacija_id>/otkazi", methods=["POST"])
@@ -371,10 +407,37 @@ def otkazi_rezervaciju(rezervacija_id):
         abort(403)
     if r.status.naziv_statusa not in ("Na čekanju", "Potvrđena"):
         flash(f"Rezervacija se ne može otkazati (status: {r.status.naziv_statusa}).")
+    elif sledeca_uplata(r) is None:
+        flash("Rezervacija plaćena u celosti ne može se otkazati.")
     else:
         r.status = nadji_status(StatusRezervacije, "Otkazana")
         if sacuvaj_promene():
-            flash("Rezervacija je otkazana.")
+            flash("Rezervacija je otkazana." + (" Uplaćena kapara se ne vraća." if r.uplate else ""))
+    return redirect(url_for("rezervacija", rezervacija_id=r.sifra_rezervacije), code=303)
+
+
+@app.route("/rezervacija/<int:rezervacija_id>/placanje", methods=["POST"])
+@uloga_obavezna("klijent")
+def plati_rezervaciju(rezervacija_id):
+    r = db.get_or_404(Rezervacija, rezervacija_id)
+    if r.sifra_klijenta != session["korisnik_id"]:  # klijent plaća samo svoju rezervaciju
+        abort(403)
+    nacin = request.form.get("nacin_placanja", "")
+    tip = request.form.get("tip_uplate", "")
+    sledeca = sledeca_uplata(r)
+    if r.status.naziv_statusa != "Potvrđena":
+        flash("Plaćanje je moguće samo za potvrđenu rezervaciju.")
+    elif sledeca is None:
+        flash("Rezervacija je već u potpunosti plaćena.")
+    elif tip != sledeca:
+        # Zaštita od dvostrukog klika: forma je poslata za uplatu koja je već evidentirana
+        flash("Stanje plaćanja se promenilo. Proverite uplate i pokušajte ponovo.")
+    elif nacin not in NACINI_PLACANJA:
+        flash("Izaberite način plaćanja.")
+    else:
+        db.session.add(Uplata(rezervacija=r, tip_uplate=sledeca, nacin_placanja=nacin))
+        if sacuvaj_promene():
+            flash(f"Uplata je evidentirana: {sledeca.lower()}.")
     return redirect(url_for("rezervacija", rezervacija_id=r.sifra_rezervacije), code=303)
 
 
@@ -573,7 +636,7 @@ def primer_podaci():
     lozinka = generate_password_hash("lozinka123")
     s_oglasa = {n: StatusOglasa(naziv_statusa=n) for n in STATUSI_OGLASA}
     s_rez = {n: StatusRezervacije(naziv_statusa=n) for n in STATUSI_REZERVACIJE}
-    admin_1 = Administrator(ime="Marija", prezime="Ilić", email="marija.ilic@carplatform.rs", lozinka_hash=lozinka)
+    admin_1 = Administrator(ime="Marija", prezime="Ilić", email="marija.ilic@carplatform.com", lozinka_hash=lozinka)
 
     a1 = Autoplac(naziv_autoplaca="Auto centar Beograd", adresa="Bulevar oslobođenja 10",
                   mesto="Beograd", telefon="011/123-4567", email="info@acbeograd.rs",

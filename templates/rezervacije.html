@@ -5,7 +5,7 @@
 {% elif uloga == 'autoplac' %}<h1>Rezervacije mojih vozila</h1>
 {% else %}<h1>Sve rezervacije</h1>{% endif %}
 <table>
-  <tr><th>#</th><th>Klijent</th><th>Vozilo</th><th>Period</th><th>Status</th><th></th></tr>
+  <tr><th>#</th><th>Klijent</th><th>Vozilo</th><th>Period</th><th>Status</th><th>Plaćanje</th><th></th></tr>
   {% for r in rezervacije %}
   <tr>
     <td>{{ r.sifra_rezervacije }}</td>
@@ -13,10 +13,11 @@
     <td>{{ r.vozilo.model.marka }} {{ r.vozilo.model.naziv_modela }}</td>
     <td>{{ r.datum_od.strftime('%d.%m.%Y.') }} &ndash; {{ r.datum_do.strftime('%d.%m.%Y.') }}</td>
     <td>{{ r.status.naziv_statusa }}</td>
+    <td>{{ placanje_status(r) }}</td>
     <td><a href="{{ url_for('rezervacija', rezervacija_id=r.sifra_rezervacije) }}">Detalji</a></td>
   </tr>
   {% else %}
-  <tr><td colspan="6">Nema rezervacija.</td></tr>
+  <tr><td colspan="7">Nema rezervacija.</td></tr>
   {% endfor %}
 </table>
 {% endblock %}

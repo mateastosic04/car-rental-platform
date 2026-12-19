@@ -8,12 +8,39 @@
   <li>Period: {{ r.datum_od.strftime('%d.%m.%Y.') }} &ndash; {{ r.datum_do.strftime('%d.%m.%Y.') }} ({{ r.broj_dana }} dana)</li>
   <li>Ukupna cena: <strong>{{ "%.2f"|format(r.ukupna_cena) }} €</strong></li>
   <li>Status: <strong>{{ r.status.naziv_statusa }}</strong></li>
+  <li>Plaćanje: <strong>{{ placanje_status(r) }}</strong></li>
 </ul>
-{% if r.status.naziv_statusa in ['Na čekanju', 'Potvrđena'] %}
+
+{% if r.uplate %}
+<h2>Uplate</h2>
+<table>
+  <tr><th>Tip</th><th>Način plaćanja</th><th>Datum</th></tr>
+  {% for u in r.uplate %}
+  <tr><td>{{ u.tip_uplate }}</td><td>{{ u.nacin_placanja }}</td><td>{{ u.datum_uplate.strftime('%d.%m.%Y.') }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+{% if uloga == 'klijent' and r.status.naziv_statusa == 'Potvrđena' and sledeca %}
+<form method="post" action="{{ url_for('plati_rezervaciju', rezervacija_id=r.sifra_rezervacije) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="tip_uplate" value="{{ sledeca }}">
+  <label>Način plaćanja
+    <select name="nacin_placanja" required>
+      <option value="">Izaberite</option>
+      {% for n in nacini %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="dugme" type="submit">Uplati: {{ sledeca|lower }} ({{ "%.2f"|format(iznos) }} €)</button>
+</form>
+{% endif %}
+
+{% if r.status.naziv_statusa in ['Na čekanju', 'Potvrđena'] and sledeca %}
 <form method="post" action="{{ url_for('otkazi_rezervaciju', rezervacija_id=r.sifra_rezervacije) }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <button class="dugme opasno" type="submit">Otkaži rezervaciju</button>
 </form>
+{% if r.uplate %}<p>Napomena: uplaćena kapara se pri otkazivanju ne vraća.</p>{% endif %}
 {% endif %}
 <p><a href="{{ url_for('rezervacije') }}">Nazad na listu</a></p>
 {% endblock %}
