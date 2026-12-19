@@ -8,7 +8,7 @@
 </head>
 <body>
 <aside class="meni">
-  <a class="logo" href="{{ url_for('pocetna') }}">🚗 PitStop</a>
+  <a class="logo" href="{{ url_for('pocetna') }}">PitStop</a>
   <nav>
     <a href="{{ url_for('pocetna') }}" class="{{ 'aktivan' if request.endpoint == 'pocetna' }}">Početna</a>
     <a href="{{ url_for('ponuda') }}" class="{{ 'aktivan' if request.endpoint in ('ponuda', 'oglas') }}">Ponuda</a>
