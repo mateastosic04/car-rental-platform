@@ -3,8 +3,8 @@ from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
 
-STATUSI_OGLASA = ["Na čekanju", "Aktivan", "Odbijen", "Uklonjen"]
-STATUSI_REZERVACIJE = ["Na čekanju", "Potvrđena", "Otkazana", "Završena"]
+STATUSI_OGLASA = ["Na čekanju", "Aktivan", "Odbijen"]
+STATUSI_REZERVACIJE = ["Na čekanju", "Potvrđena", "Otkazana"]
 
 
 class Autoplac(db.Model):

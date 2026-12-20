@@ -8,9 +8,16 @@ from flask_wtf import CSRFProtect
 from sqlalchemy import URL
 from sqlalchemy.exc import SQLAlchemyError
 
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "dev-kljuc-carplatform"
+
+app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
+
 app.config["SQLALCHEMY_DATABASE_URI"] = URL.create(
     "mysql+pymysql",
     username="root",

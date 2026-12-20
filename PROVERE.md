@@ -166,17 +166,41 @@ c) odbijena registracija, "Lozinke se ne poklapaju"
 d) odbijena registracija, "Email već postoji u bazi."
 - **Status:** Prošlo
 
+
+## GS13: izmena vozila (Update)
+
+- **Funkcionalnost:** izmena vozila
+- **Početno stanje:** prijavljen autoplac `info@acbeograd.rs`, Golf `BG 101-AA` ima cenu 30.00 €
+- **Koraci:** 
+a) Moji automobili, Izmena na Golfu, promeniti cenu na 35, sačuvati. 
+b) ponovo otvoriti izmenu i upisati registarsku oznaku drugog vozila (`BG 202-BB`), sačuvati
+- **Očekivano:** 
+a) poruka da je vozilo izmenjeno, na stranici nova cena 35.00 €, u tabeli `vozilo` isti red (ista šifra), broj redova se nije povećao. Izmena bez promene registarske oznake nije prijavljena kao duplikat. 
+b) odbijeno porukom da oznaka već postoji, u bazi ostaje prethodna vrednost
+- **Stvarni rezultat:**
+a) "Vozilo je izmenjeno", broj redova u tabeli se nije povećao
+b) neuspešna izmena, "Vozilo sa tom registarskom oznakom već postoji."
+- **Status:** Prošlo
+
+## GS14: administrator obrađuje oglas i rezervaciju (Update statusa)
+
+- **Funkcionalnost:** odobravanje oglasa i potvrda rezervacije
+- **Početno stanje:** oglas za Golf `NS 505-EE` je "Na čekanju", a Markova rezervacija Octavije je "Na čekanju"
+- **Koraci:** 
+a) prijavljen administrator, Oglasi i rezervacije, "Odobri" kod oglasa. 
+b) ponovo odobriti isti zahtev (u drugom tab-u ponovo kliknuti). 
+c) "Potvrdi" kod Markove rezervacije
+- **Očekivano:** 
+a) oglas dobija status "Aktivan", u koloni `sifra_administratora` upisana je šifra administratora, oglas se pojavljuje u ponudi.
+b) poruka da je oglas već obrađen, bez nove promene. c) rezervacija postaje "Potvrđena", a Marko je vidi u svojim rezervacijama sa tim statusom
+- **Stvarni rezultat:**
+a) "Oglas je odobren", status "aktivan" u tabeli oglas
+b) nema promene, poruka "Oglas je već obrađen."
+c) potvrdjena rezervacija, nalazi se na stranici Moje rezervacije na odgovarajućem nalogu
+- **Status:** Prošlo
+
 ---
 
-## Poznate greške i ograničenja
-
-- Plaćena rezervacija se ne može otkazati i nema povraćaja novca (kapara se ne vraća).
-- Plaćanje je evidencija uplate, nema prave naplate karticom. Iznos se ne čuva u tabeli `Uplata`, nego se računa iz ukupne cene (kapara je 30%).
-- Tabela `Iznajmljivanje` iz ER modela nije implementirana, izdavanje i vraćanje vozila odvija se van sistema.
-- Slika vozila zavisi od modela, a ne od vozila, i nema slanja slika kroz formu.
-- Novi modeli automobila se ne mogu dodati kroz aplikaciju, već samo direktno u bazu podataka.
-- Registracija autoplaca i administratora ne postoji, nalozi se prave u probnim podacima.
-- Nema automatskih testova, provere su ručne.
 
 ## Rezime
 
