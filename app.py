@@ -205,8 +205,8 @@ def proveri_vozilo(forma, vozilo_id=None):
     podaci["registarska_oznaka"] = reg
     if not reg:
         greske.append("Registarska oznaka je obavezna.")
-    elif len(reg) > 20:
-        greske.append("Registarska oznaka može imati najviše 20 znakova.")
+    elif len(reg) > 8:
+        greske.append("Registarska oznaka može imati najviše 8 znakova.")
     else:
         upit = db.select(Vozilo).where(Vozilo.registarska_oznaka == reg)
         if vozilo_id is not None:  # pri izmeni ne poredimo vozilo sa samim sobom
@@ -225,8 +225,8 @@ def proveri_vozilo(forma, vozilo_id=None):
     try:
         godiste = int(forma["godiste"])
         podaci["godiste"] = godiste
-        if not 1990 <= godiste <= date.today().year + 1:
-            greske.append(f"Godište mora biti od 1990 do {date.today().year + 1}.")
+        if not 1990 <= godiste <= date.today().year :
+            greske.append(f"Godište mora biti od 1990 do {date.today().year}.")
     except ValueError:
         greske.append("Godište mora biti ceo broj.")
 
@@ -295,10 +295,16 @@ def proveri_klijenta(forma):
         greske.append("Pol mora biti M ili Ž.")
     if forma["email"] and "@" not in forma["email"]:
         greske.append("Email nije ispravan.")
-    for polje, naziv in [("email", "Email"), ("broj_vozacke_dozvole", "Broj vozačke dozvole")]:
-        if forma[polje] and db.session.scalars(
-                db.select(Klijent).where(getattr(Klijent, polje) == forma[polje])).first():
-            greske.append(f"{naziv} već postoji u bazi.")
+    if forma["email"] and db.session.scalars(
+        db.select(Klijent).where(Klijent.email == forma["email"])
+    ).first():
+      greske.append("Email već postoji u bazi.")
+
+    if forma["broj_vozacke_dozvole"] and db.session.scalars(
+        db.select(Klijent).where(Klijent.broj_vozacke_dozvole == forma["broj_vozacke_dozvole"])
+    ).first():
+       greske.append("Broj vozačke dozvole već postoji u bazi.")
+    
     podaci = dict(forma)
     podaci["pol"] = forma["pol"] or None
     podaci["adresa"] = forma["adresa"] or None
@@ -562,7 +568,7 @@ def obrisi_vozilo(vozilo_id):
         abort(403)
     ima_rezervacije = len(v.rezervacije) > 0
     if request.method == "POST":
-        # Poslovno pravilo: vozilo na koje se pozivaju rezervacije se ne briše.
+        # Poslovno pravilo: vozilo koje ima rezervacije se ne briše.
         if ima_rezervacije:
             flash("Vozilo ima rezervacije i ne može se obrisati.")
             return redirect(url_for("autoplac", autoplac_id=v.sifra_autoplaca), code=303)
@@ -589,10 +595,6 @@ def admin():
         .where(StatusRezervacije.naziv_statusa == "Na čekanju")
         .order_by(Rezervacija.datum_od)).all()
     return render_template("admin.html", oglasi=oglasi, rezervacije=rezervacije_cekanje)
-
-
-def prvi_administrator():
-    return db.session.scalars(db.select(Administrator).order_by(Administrator.sifra_administratora)).first()
 
 
 @app.route("/admin/oglas/<int:oglas_id>/<akcija>", methods=["POST"])
